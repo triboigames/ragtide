@@ -41,6 +41,10 @@ npm test       # data checks, every move of every fruit, whole computer fights i
 
 `?debug=1` puts the game in `window.S`; `?touch=1` forces the phone controls.
 
+## Where to play
+
+https://ragtide.triboigames.com (testing copy: https://dev-ragtide.triboigames.workers.dev).
+
 ## Not finished
 
 - Cloud saves need `ragtide` added to the accounts service's list of games.

@@ -60,4 +60,4 @@ Run `npm test`. Then `npm start`, play the part that changed, open the browser c
 
 ## Publishing
 
-Not published yet. Once the repo is connected to Cloudflare the dev-first way (core's `WORKERS.md`), `dev` builds the testing copy at https://dev-ragtide.triboigames.workers.dev; the first release into `main` will publish it at https://ragtide.triboigames.com. Don't merge into `main` or deploy unless a person asks. It goes on the website only when Steve or Tristan asks.
+Published on 31 December 2026 (Tristan asked for it to be merged and connected). The repo is connected to Cloudflare, so **merging a pull request into `main` publishes** the game at https://ragtide.triboigames.com, and `dev` is the testing copy at https://dev-ragtide.triboigames.workers.dev. The Worker is `ragtide`. Don't merge into `main` or deploy unless a person asks. It goes on the website only when Steve or Tristan asks.
