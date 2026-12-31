@@ -23,7 +23,7 @@ A floppy ragdoll fighting game in the browser by TRI_BOI Games. Pirates with wil
 | Move | A D (or arrows when alone) | ← → |
 | Jump | W or Space | ↑ |
 | Block / drop through | S | ↓ |
-| Attack | J | Num1 or , |
+| Attack | J or left click (M1) | Num1 or , |
 | Moves | K L U I | Num2-5 or . / ; ' |
 | Ultimate | O | Num6 or ] |
 | Nerve (tap / hold) | Shift | Num0 or Right Shift |
