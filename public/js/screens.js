@@ -17,6 +17,7 @@ import {
   buyFighter, buyFruit, fruitPrice, openChest, useCosmetic, trainNerve, unlockCrown, checkAchievements,
 } from './progress.js';
 import * as audio from './audio.js';
+import { ACTIONS, keysOf, keyName, keyLabels, captureKey } from './input.js';
 
 const RARITY_ORDER = Object.keys(RARITIES);
 const KIND_NAMES = {
@@ -320,7 +321,7 @@ function fruitCard(app, f) {
         h('p', f.desc),
         h('ul.passives', f.passive.map(p => h('li', PASSIVES[p] || p))))),
     h('h4', 'Moves'),
-    h('ul.moves', f.moves.map((m, i) => moveLine(m, ['K', 'L', 'U', 'I'][i])), moveLine(f.ult, 'O')),
+    h('ul.moves', f.moves.map((m, i) => moveLine(m, keyLabels('solo')[i])), moveLine(f.ult, keyLabels('solo')[4])),
     h('h4', 'Awakening: ' + f.aw.name),
     h('p', `Fill the purple meter by fighting, then press P (AWK on a phone). For 12 seconds you are stronger, faster and tougher, and every move grows. With mastery 3, your ultimate becomes `, h('b', f.aw.move.n), '.'),
     h('h4', `Mastery ${ml} / 10`),
@@ -423,7 +424,45 @@ export function settings(app) {
       h('div.opt', h('span', 'Start again'), btn('Wipe my progress', () => modal('Start again?', 'This deletes all your levels, coins, fighters, fruits and achievements. It can\'t be undone.', [
         { text: 'Yes, wipe it', cls: 'red', fn: () => modal('Are you really sure?', 'Everything will be gone.', [{ text: 'Wipe everything', cls: 'red', fn: () => { app.wipe(); toast('Progress wiped.'); } }, { text: 'Keep it' }]) },
         { text: 'Keep it' }]), 'red'))),
+    keysSection(app),
     h('p.hint', 'Your progress is kept in this browser. If you play on a TRI_BOI Premium account, it follows you to your other devices.')));
+}
+
+// The Keys part of Settings: every action's key for one player, two
+// players' Player 1, or Player 2, with a button to change each one.
+function keysSection(app) {
+  const st = app.save.settings;
+  const who = app.keysTab || 'solo';
+  const list = keysOf(who);
+  const save = () => { app.persist(); app.applySettings(); app.go('settings'); };
+  const change = (k, label) => {
+    const close = modal('Press a key', `Press the key you want for ${label}. Press Esc to cancel.`, [{ text: 'Cancel', fn: () => captureKey(null) }]);
+    captureKey(code => {
+      close();
+      if (!code) { app.go('settings'); return; }
+      const keys = st.keys || (st.keys = {});
+      const mine = keys[who] || (keys[who] = {});
+      // A key can only do one thing per player: take it off any other action.
+      for (const [other] of ACTIONS) {
+        if (other === k) continue;
+        const cur = mine[other] || [...keysOf(who)[other]];
+        if (cur.includes(code)) {
+          mine[other] = cur.filter(c => c !== code);
+          const name = ACTIONS.find(a => a[0] === other)[1];
+          toast(mine[other].length ? `${keyName(code)} was taken off ${name}.` : `${name} has no key now: give it one.`, mine[other].length ? '' : 'bad');
+        }
+      }
+      mine[k] = [code];
+      audio.ui('ok');
+      save();
+    });
+  };
+  return h('div',
+    h('h3', 'Keys'),
+    h('p.hint', 'Tap Change, then press the key you want. Controllers and phone buttons stay the same.'),
+    h('div.seg.tabs', [['solo', 'One player'], ['P1', 'Two players: Player 1'], ['P2', 'Two players: Player 2']].map(([v, t]) => h('button' + (v === who ? '.on' : ''), { text: t, onclick: () => { app.keysTab = v; app.go('settings'); } }))),
+    h('table.keys.rebind', ACTIONS.map(([k, label]) => h('tr', h('td', label), h('td', list[k].length ? list[k].map(c => h('kbd', keyName(c))) : h('span.nokey', 'No key')), h('td', btn('Change', () => change(k, label)))))),
+    btn('Reset these keys', () => { if (st.keys) delete st.keys[who]; audio.ui('ok'); save(); }));
 }
 
 // How to play: the controls and the big ideas.
@@ -436,6 +475,7 @@ export function help(app) {
       h('h3', 'Keyboard (one player)'),
       h('table.keys', k('A D or ← →', 'Move'), k('W, ↑ or Space', 'Jump (twice for a double jump)'), k('S or ↓', 'Block on the ground; hold with Jump to drop through thin platforms'), k('J', 'Attack (press again for a combo; hold up for an uppercut, down in the air to stomp)'),
         k('K L U I', 'Your Wildfruit\'s four moves'), k('O', 'Ultimate (needs lots of energy)'), k('Shift', 'Tap: Nerve on or off. Hold: Crown burst'), k('P', 'Awaken when the purple meter is full'), k('Esc', 'Pause')),
+      h('p.hint', 'These are the starting keys. You can change any of them in Settings.'),
       h('h3', 'Two players on one keyboard'),
       h('p', 'Player 1 uses W A S D, Space, J K L U I O, Left Shift and P. Player 2 uses the arrows, the number pad (1 attack, 2 3 4 5 moves, 6 ultimate, 0 Nerve, Enter awaken), or , . / ; \' ] with Right Shift and Enter.'),
       h('h3', 'Controllers'),

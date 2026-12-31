@@ -22,11 +22,64 @@ const P2 = {
   ult: ['Numpad6', 'BracketRight'], nerve: ['Numpad0', 'ShiftRight'], awaken: ['NumpadEnter', 'Enter'],
 };
 
-// The key names shown on the ability bar for each player.
-export const KEY_LABELS = {
-  P1: ['K', 'L', 'U', 'I', 'O'],
-  P2: ['.', '/', ';', "'", ']'],
-};
+// The keys each layout starts with, and the keys in use now (changed on
+// the Settings screen with setKeys).
+const DEFAULTS = { solo: SOLO, P1, P2 };
+let maps = copyMaps(DEFAULTS);
+
+// The actions a player can give a key to, in the order Settings lists them.
+export const ACTIONS = [
+  ['left', 'Move left'], ['right', 'Move right'], ['up', 'Aim up'], ['down', 'Block / aim down'], ['jump', 'Jump'],
+  ['atk', 'Attack'], ['a1', 'Move 1'], ['a2', 'Move 2'], ['a3', 'Move 3'], ['a4', 'Move 4'], ['ult', 'Ultimate'],
+  ['nerve', 'Nerve'], ['awaken', 'Awaken'],
+];
+
+// A deep copy of a set of layouts.
+function copyMaps(src) {
+  const out = {};
+  for (const who in src) { out[who] = {}; for (const k in src[who]) out[who][k] = [...src[who][k]]; }
+  return out;
+}
+
+// Uses the player's own keys (from the save), on top of the defaults.
+// custom: {solo: {jump: ['Space'], ...}, P1: {...}, P2: {...}}; an empty
+// list means no key; anything missing or not a key name keeps its default.
+export function setKeys(custom) {
+  maps = copyMaps(DEFAULTS);
+  for (const who in maps) {
+    for (const [k] of ACTIONS) {
+      const list = custom?.[who]?.[k];
+      if (Array.isArray(list) && list.every(c => typeof c === 'string' && /^[A-Za-z0-9]{1,24}$/.test(c))) maps[who][k] = list.slice(0, 3);
+    }
+  }
+}
+
+// The keys in use now for one layout ('solo', 'P1' or 'P2').
+export function keysOf(who) { return maps[who]; }
+
+// The starting keys for one layout.
+export function defaultKeysOf(who) { return copyMaps(DEFAULTS)[who]; }
+
+// A short name for a key, for the screen (KeyJ is J, ArrowUp is ↑).
+export function keyName(code) {
+  const names = { Space: 'Space', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift',
+    ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'L-Alt', AltRight: 'R-Alt', Enter: 'Enter', NumpadEnter: 'Num Enter', Comma: ',', Period: '.',
+    Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', Tab: 'Tab', Backspace: 'Back' };
+  if (names[code]) return names[code];
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return 'Num' + code.slice(6);
+  return code;
+}
+
+// The names shown on the ability bar (moves 1-4 and the ultimate) for a layout.
+export function keyLabels(who) {
+  return ['a1', 'a2', 'a3', 'a4', 'ult'].map(k => (maps[who][k][0] ? keyName(maps[who][k][0]) : '-'));
+}
+
+let capture = null;
+// Waits for the next key press and gives its name to done (Escape cancels with null).
+export function captureKey(done) { capture = done; }
 
 // Keys the browser shouldn't act on itself (scrolling) during a fight.
 const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote']);
@@ -36,6 +89,12 @@ const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight
 export function startInput(pause) {
   onPause = pause;
   addEventListener('keydown', e => {
+    if (capture) {
+      e.preventDefault();
+      const done = capture; capture = null;
+      done(e.code === 'Escape' ? null : e.code);
+      return;
+    }
     if (e.code === 'Escape') { onPause?.(); return; }
     held.add(e.code);
     if (fighting && BLOCK.has(e.code)) e.preventDefault();
@@ -50,7 +109,7 @@ export function setFighting(on) { fighting = on; if (!on) touch.clear(); }
 
 // The buttons held by one player right now. who: 'solo', 'P1' or 'P2'.
 export function readPlayer(who, padIndex) {
-  const map = who === 'P2' ? P2 : who === 'P1' ? P1 : SOLO;
+  const map = maps[who === 'P2' || who === 'P1' ? who : 'solo'];
   const out = {};
   for (const k in map) out[k] = map[k].some(c => held.has(c));
   const pad = readPad(padIndex);
