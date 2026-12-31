@@ -1,0 +1,14 @@
+{
+  "name": "Ragtide Duel",
+  "short_name": "Ragtide",
+  "description": "Floppy ragdoll pirates battle with wild fruit powers. By TRI_BOI Games.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0e2440",
+  "theme_color": "#1a1420",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Ragtide Duel's page: the fight canvas, the menu screens, pop-up windows
+     and the phone controls. Everything inside is built by js/main.js. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Ragtide Duel · TRI_BOI Games</title>
+  <meta name="description" content="Ragtide Duel by TRI_BOI Games: floppy ragdoll pirates battle with 63 wild fruit powers. Duel the computer, a friend on one keyboard, tournaments, survival and boss rush.">
+  <meta name="theme-color" content="#1a1420">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="game" aria-label="The fight"></canvas>
+  <main id="screen"></main>
+  <div id="touch"></div>
+  <div id="flash" class="hidden"></div>
+  <div id="pause" class="overlay hidden"></div>
+  <div id="modal" class="overlay hidden"></div>
+  <div id="toasts"></div>
+  <noscript>Ragtide Duel needs JavaScript turned on.</noscript>
+  <script type="module" src="js/main.js"></script>
+  <script src="https://triboigames.com/here.js" defer></script>
+</body>
+</html>
