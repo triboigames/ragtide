@@ -15,6 +15,19 @@ const STICKS = [
   [2, 7, 23], [7, 8, 23], [2, 9, 23], [9, 10, 23],
 ];
 
+// How heavy each joint is: the body's middle is heavy and the hands and feet
+// are light, so a hit swings the arms and legs more than the chest.
+const MASS = [1.6, 2.2, 3, 0.8, 0.5, 0.8, 0.5, 1.2, 0.7, 1.2, 0.7];
+const INV = MASS.map(m => 1 / m);
+
+// Joints that must stay at least this far apart (at size 1), like bones and
+// muscles would keep them: elbows and knees can't fold flat, and the head
+// can't sink into the hips.
+const APART = [[1, 4, 14], [1, 6, 14], [2, 8, 18], [2, 10, 18], [0, 2, 42], [0, 4, 10], [0, 6, 10], [7, 9, 6], [8, 10, 4]];
+
+// How much a sliding joint keeps of its sideways speed on the ground.
+const GRIP = 0.6;
+
 // The standing pose: each joint's place from the pelvis (x forward, y down).
 const STAND = [[2, -52], [0, -34], [0, 0], [-7, -20], [-5, -4], [8, -20], [12, -5], [-5, 22], [-8, 44], [7, 22], [9, 44]];
 
@@ -28,6 +41,7 @@ export class Ragdoll {
     this.p = STAND.map(([ox, oy]) => ({ x: x + ox * size, y: y - LEG * size + oy * size, px: 0, py: 0 }));
     for (const q of this.p) { q.px = q.x; q.py = q.y; }
     this.sticks = STICKS.map(([a, b, l]) => [a, b, l * size]);
+    this.apart = APART.map(([a, b, l]) => [a, b, l * size]);
     this.spin = 0;
   }
 
@@ -36,11 +50,25 @@ export class Ragdoll {
     if (Math.abs(size - this.size) < 0.001) return;
     this.size = size;
     this.sticks = STICKS.map(([a, b, l]) => [a, b, l * size]);
+    this.apart = APART.map(([a, b, l]) => [a, b, l * size]);
   }
 
   // Moves every joint by (dx, dy), keeping their speeds.
   shift(dx, dy) {
     for (const q of this.p) { q.x += dx; q.y += dy; q.px += dx; q.py += dy; }
+  }
+
+  // A hit that doesn't send the fighter flying still jolts the body: the head
+  // and chest snap back the way the hit pushed, and the arms flail. (vx, vy)
+  // is the knockback speed per second.
+  flinch(vx, vy) {
+    const dt = 1 / 60;
+    const push = [[J.head, 1], [J.neck, 0.7], [J.elbowL, 0.6], [J.handL, 1.1], [J.elbowR, 0.6], [J.handR, 1.1]];
+    for (const [i, k] of push) {
+      const q = this.p[i];
+      q.px -= vx * dt * k * 0.6;
+      q.py -= vy * dt * k * 0.4;
+    }
   }
 
   // One frame of the ragdoll in control: the pelvis is fixed to (x, y) and
@@ -90,6 +118,7 @@ export class Ragdoll {
     this.spin *= 0.98;
     for (let n = 0; n < 4; n++) {
       this.solve(1, -1);
+      this.keepApart();
       for (const q of this.p) collidePoint(q, plats, bounce);
     }
   }
@@ -104,8 +133,26 @@ export class Ragdoll {
         const diff = (d - len) / d;
         if (a === pin) { B.x -= dx * diff; B.y -= dy * diff; }
         else if (b === pin) { A.x += dx * diff; A.y += dy * diff; }
-        else { A.x += dx * diff * 0.5; A.y += dy * diff * 0.5; B.x -= dx * diff * 0.5; B.y -= dy * diff * 0.5; }
+        else {
+          // The lighter joint moves more than the heavier one.
+          const wa = INV[a] / (INV[a] + INV[b]), wb = 1 - wa;
+          A.x += dx * diff * wa; A.y += dy * diff * wa; B.x -= dx * diff * wb; B.y -= dy * diff * wb;
+        }
       }
+    }
+  }
+
+  // Pushes apart joints that came too close (see APART), so limbs bend like
+  // real ones instead of folding flat.
+  keepApart() {
+    for (const [a, b, len] of this.apart) {
+      const A = this.p[a], B = this.p[b];
+      const dx = B.x - A.x, dy = B.y - A.y;
+      const d = Math.hypot(dx, dy) || 0.001;
+      if (d >= len) continue;
+      const diff = (d - len) / d;
+      const wa = INV[a] / (INV[a] + INV[b]), wb = 1 - wa;
+      A.x += dx * diff * wa; A.y += dy * diff * wa; B.x -= dx * diff * wb; B.y -= dy * diff * wb;
     }
   }
 
@@ -130,7 +177,7 @@ function collidePoint(q, plats, bounce) {
     if (pl.type === 'thru') {
       if (q.py <= pl.y + 1 && q.y > pl.y && q.y < pl.y + 30) {
         const vy = q.y - q.py, vx = q.x - q.px;
-        q.y = pl.y; q.py = pl.y + vy * bounce; q.px = q.x - vx * 0.8;
+        q.y = pl.y; q.py = pl.y + vy * bounce; q.px = q.x - vx * GRIP;
       }
       continue;
     }
@@ -138,7 +185,7 @@ function collidePoint(q, plats, bounce) {
     const vx = q.x - q.px, vy = q.y - q.py;
     const up = q.y - pl.y, down = pl.y + pl.h - q.y, left = q.x - pl.x, right = pl.x + pl.w - q.x;
     const m = Math.min(up, down, left, right);
-    if (m === up) { q.y = pl.y; q.py = pl.y + vy * bounce; q.px = q.x - vx * 0.8; }
+    if (m === up) { q.y = pl.y; q.py = pl.y + vy * bounce; q.px = q.x - vx * GRIP; }
     else if (m === down) { q.y = pl.y + pl.h; q.py = q.y + vy * bounce; }
     else if (m === left) { q.x = pl.x; q.px = q.x + vx * bounce; }
     else { q.x = pl.x + pl.w; q.px = q.x + vx * bounce; }

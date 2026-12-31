@@ -727,7 +727,7 @@ export function hit(m, att, tgt, h) {
       tgt.grabbedBy = null;
       tgt.rd.launch(tgt.vx, tgt.vy, m.rand);
       if (kb > 900) m.ev({ t: 'launch', f: tgt, x: tgt.x, y: midY });
-    } else if (kb > 120) tgt.hurt = Math.max(tgt.hurt, 0.18);
+    } else if (kb > 120) { tgt.hurt = Math.max(tgt.hurt, 0.18); tgt.rd.flinch(tgt.vx, tgt.vy); }
   }
   const stop = Math.min(0.12, 0.02 + dmg / 1500);
   tgt.hitstop = Math.max(tgt.hitstop, stop);
