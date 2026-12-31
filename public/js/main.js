@@ -12,7 +12,7 @@ import { FRUIT_BY_ID } from './data/fruits.js';
 import { recordMatch, masteryLevel, nerveLevels } from './progress.js';
 import { loadSave, storeSave, wipeSave } from './save.js';
 import { startCloud } from './cloud.js';
-import { startInput, readPlayer, setFighting, isTouch, buildTouch, updateTouch, KEY_LABELS, padCount } from './input.js';
+import { startInput, readPlayer, setFighting, isTouch, buildTouch, updateTouch, keyLabels, setKeys, padCount } from './input.js';
 import { h } from './ui.js';
 import * as audio from './audio.js';
 import * as screens from './screens.js';
@@ -47,6 +47,7 @@ const app = {
     const st = app.save.settings;
     audio.setVolume(st.sound ? 0.7 : 0, st.music ? 0.4 : 0);
     R.settings.shake = st.shake; R.settings.numbers = st.numbers;
+    setKeys(st.keys);
   },
 
   // Gets the setup screen ready for a mode, from the player's picks.
@@ -158,7 +159,7 @@ function frame(now) {
     R.stepFx(dt * speed);
     R.aim(m, dt);
   }
-  R.draw(m, { touch: document.body.classList.contains('touch'), keys: { P1: KEY_LABELS.P1, P2: KEY_LABELS.P2 }, label: F.label });
+  R.draw(m, { touch: document.body.classList.contains('touch'), keys: { P1: keyLabels(F.m.fighters.find(f => f.tag === 'P1')?.keys || 'solo'), P2: keyLabels('P2') }, label: F.label });
   drawOverlay();
   const me = m.fighters.find(f => f.human && f.tag === 'P1');
   if (me && document.body.classList.contains('touch')) {
@@ -295,7 +296,7 @@ function togglePause() {
   if (F.paused) { closePause(); return; }
   F.paused = true;
   const me = F.m.fighters.find(f => f.human) || F.m.fighters[0];
-  const moves = h('ul.moves', [0, 1, 2, 3, 4].map(s => { const mv = moveFor(me, s); return h('li', h('kbd', ['K', 'L', 'U', 'I', 'O'][s]), h('b', mv.n), h('small', `${mv.cd || 0}s · ${mv.cost || 0} energy`)); }));
+  const moves = h('ul.moves', [0, 1, 2, 3, 4].map(s => { const mv = moveFor(me, s); return h('li', h('kbd', keyLabels(me.keys || 'solo')[s]), h('b', mv.n), h('small', `${mv.cd || 0}s · ${mv.cost || 0} energy`)); }));
   const box = document.getElementById('pause');
   box.textContent = '';
   box.append(h('div.card',
