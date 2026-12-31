@@ -50,17 +50,27 @@ export function moveRange(mv) {
   }
 }
 
-// Which way a move is aimed (degrees up from straight ahead): holding up
-// aims up, holding down in the air aims down.
+// Which way a move is aimed (degrees up from straight ahead). With the mouse,
+// it points at the cursor (f.input.aim, a place in the arena). Without it,
+// holding up aims up and holding down in the air aims down.
 function aimOf(f) {
+  const aim = f.input.aim;
+  if (aim) {
+    const h = hand(f);
+    const ahead = Math.max(1, (aim.x - h.x) * f.face), up = h.y - aim.y;
+    return Math.max(-85, Math.min(85, Math.atan2(up, ahead) * 180 / Math.PI));
+  }
   if (f.input.up) return 35;
   if (f.input.down && !f.ground) return -35;
   return 0;
 }
 
-// Where an aimed-at-a-place move lands: under the nearest foe (a little
-// ahead of where they're going), or in front of the caster.
+// Where an aimed-at-a-place move lands: under the cursor when aiming with the
+// mouse, else under the nearest foe (a little ahead of where they're going),
+// or in front of the caster.
 function targetSpot(m, f) {
+  const aim = f.input.aim;
+  if (aim) return { x: Math.max(20, Math.min(WORLD_W - 20, aim.x)), y: aim.y };
   const t = m.nearestFoe(f);
   if (t) return { x: t.x + t.vx * 0.25, y: t.y };
   return { x: f.x + f.face * 300, y: f.y };
@@ -102,7 +112,7 @@ export function castMove(m, f, mv, s, again = false) {
     f.act = { k: 'hold', t: Math.max(0.15, mv.dur), pose: 'fwd' };
   } else if (k === 'dash') {
     const spd = mv.spd || 1500;
-    const a = (mv.ang ?? (f.input.up ? 30 : 0)) * Math.PI / 180;
+    const a = (mv.ang ?? (f.input.aim ? aimOf(f) : f.input.up ? 30 : 0)) * Math.PI / 180;
     const tgt = m.nearestFoe(f);
     if (tgt && mv.repeat) f.face = Math.sign(tgt.x - f.x) || f.face;
     const dur = mv.dist / spd;
