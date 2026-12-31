@@ -12,7 +12,7 @@ import { FRUIT_BY_ID } from './data/fruits.js';
 import { recordMatch, masteryLevel, nerveLevels } from './progress.js';
 import { loadSave, storeSave, wipeSave } from './save.js';
 import { startCloud } from './cloud.js';
-import { startInput, readPlayer, setFighting, isTouch, buildTouch, updateTouch, keyLabels, setKeys, padCount } from './input.js';
+import { startInput, readPlayer, setFighting, isTouch, buildTouch, updateTouch, keyLabels, setKeys, padCount, mouseAt } from './input.js';
 import { h } from './ui.js';
 import * as audio from './audio.js';
 import * as screens from './screens.js';
@@ -116,6 +116,7 @@ function startMatch(opts) {
   document.body.classList.add('fighting');
   const touchOn = useTouch();
   document.body.classList.toggle('touch', touchOn);
+  document.body.classList.toggle('aiming', !!app.save.settings.aim && !touchOn);
   if (touchOn) buildTouch(document.getElementById('touch'));
   setFighting(true);
   audio.music(app.save.settings.music, 1);
@@ -207,9 +208,22 @@ function consume(m) {
 
 // The buttons fighter f holds this step.
 function inputFor(m, f) {
-  if (f.human) return readPlayer(f.keys || 'solo', f.pad < padCount() ? f.pad : null);
+  if (f.human) {
+    const inp = readPlayer(f.keys || 'solo', f.pad < padCount() ? f.pad : null);
+    if (f.keys !== 'P2') inp.aim = cursorInArena();
+    return inp;
+  }
   if (f.dummy && f.cpu === null) return dummyInput(m, f);
   return think(m, f);
+}
+
+// The place in the arena under the mouse, or null when aiming with the mouse
+// is turned off, the phone controls are on, or no mouse has moved.
+function cursorInArena() {
+  const p = mouseAt();
+  if (!p || !app.save.settings.aim || useTouch() || !R.sc) return null;
+  const r = canvas.getBoundingClientRect();
+  return { x: (p.x - r.left - R.ox) / R.sc, y: (p.y - r.top - R.oy) / R.sc };
 }
 
 // What the practice dummy does, by the chosen behaviour.

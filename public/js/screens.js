@@ -419,7 +419,7 @@ export function settings(app) {
   const row = (label, key, after) => h('div.opt', h('span', label), toggle(st[key], v => { st[key] = v; app.persist(); app.applySettings(); after?.(); }));
   mount(h('div.page', topBar(app, 'Settings'),
     h('div.setup',
-      row('Sound effects', 'sound'), row('Music', 'music'), row('Screen shake', 'shake'), row('Damage numbers', 'numbers'),
+      row('Sound effects', 'sound'), row('Music', 'music'), row('Screen shake', 'shake'), row('Damage numbers', 'numbers'), row('Aim moves with the mouse', 'aim'),
       h('div.opt', h('span', 'Phone controls'), seg(['auto', 'on', 'off'], ['Automatic', 'Always', 'Never'], st.touch, v => { st.touch = v; app.persist(); app.applySettings(); app.go('settings'); })),
       h('div.opt', h('span', 'Start again'), btn('Wipe my progress', () => modal('Start again?', 'This deletes all your levels, coins, fighters, fruits and achievements. It can\'t be undone.', [
         { text: 'Yes, wipe it', cls: 'red', fn: () => modal('Are you really sure?', 'Everything will be gone.', [{ text: 'Wipe everything', cls: 'red', fn: () => { app.wipe(); toast('Progress wiped.'); } }, { text: 'Keep it' }]) },
@@ -474,7 +474,7 @@ export function help(app) {
       h('p', 'Knock your rival\'s health to zero. Fighters are floppy ragdolls: big hits send them flying, tumbling and bouncing off walls. Falling off the arena costs health and puts you back on.'),
       h('h3', 'Keyboard (one player)'),
       h('table.keys', k('A D or ← →', 'Move'), k('W, ↑ or Space', 'Jump (twice for a double jump)'), k('S or ↓', 'Block on the ground; hold with Jump to drop through thin platforms'), k('J or left click (M1)', 'Attack (press again for a combo; hold up for an uppercut, down in the air to stomp)'),
-        k('K L U I', 'Your Wildfruit\'s four moves'), k('O', 'Ultimate (needs lots of energy)'), k('Shift', 'Tap: Nerve on or off. Hold: Crown burst'), k('P', 'Awaken when the purple meter is full'), k('Esc', 'Pause')),
+        k('K L U I', 'Your Wildfruit\'s four moves'), k('O', 'Ultimate (needs lots of energy)'), k('Shift', 'Tap: Nerve on or off. Hold: Crown burst'), k('P', 'Awaken when the purple meter is full'), k('Mouse', 'Aim: moves and attacks go towards the cursor (you can turn this off in Settings)'), k('Esc', 'Pause')),
       h('p.hint', 'These are the starting keys. You can change any of them in Settings.'),
       h('h3', 'Two players on one keyboard'),
       h('p', 'Player 1 uses W A S D, Space, J K L U I O, Left Shift and P. Player 2 uses the arrows, the number pad (1 attack, 2 3 4 5 moves, 6 ultimate, 0 Nerve, Enter awaken), or , . / ; \' ] with Right Shift and Enter.'),

@@ -108,6 +108,7 @@ export function startInput(pause) {
   // Mouse2 the right (M2), Mouse1 the wheel (M3). Only real mice, not fingers.
   addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse') return;
+    mouse = { x: e.clientX, y: e.clientY };
     const code = 'Mouse' + e.button;
     if (capture) {
       // Clicking a button in the window (like Cancel) isn't a choice of key.
@@ -120,12 +121,19 @@ export function startInput(pause) {
     if (fighting) held.add(code);
   });
   addEventListener('pointerup', e => { if (e.pointerType === 'mouse') held.delete('Mouse' + e.button); });
+  // Where the mouse is, for aiming moves at the cursor.
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; });
   // No right-click menu over the fight, so M2 can be used.
   addEventListener('contextmenu', e => { if (fighting || capture) e.preventDefault(); });
   addEventListener('blur', () => held.clear());
 }
 
 let fighting = false;
+let mouse = null;
+
+// Where the mouse is on the page ({x, y}), or null if it hasn't moved yet.
+export function mouseAt() { return mouse; }
+
 // Says whether a fight is on (so arrow keys and Space don't scroll the page).
 export function setFighting(on) { fighting = on; if (!on) { touch.clear(); for (const c of [...held]) if (c.startsWith('Mouse')) held.delete(c); } }
 

@@ -318,6 +318,12 @@ function control(m, f) {
   if (pressed(f, 'awaken')) awaken(m, f);
 }
 
+// Turns a fighter aiming with the mouse to face the cursor.
+function faceAim(f) {
+  const aim = f.input.aim;
+  if (aim && Math.abs(aim.x - f.x) > 4) f.face = Math.sign(aim.x - f.x);
+}
+
 // Uses the Wildfruit move in slot s (0-3, 4 the ultimate) if it's ready.
 export function tryCast(m, f, s) {
   if (!free(f) || f.act || f.castT > 0) return false;
@@ -329,12 +335,14 @@ export function tryCast(m, f, s) {
   f.stats.casts++;
   if (s === 4) f.stats.ults++;
   f.lastCast = { s, n: mv.n, t: m.t };
+  faceAim(f);
   castMove(m, f, mv, s);
   return true;
 }
 
 // The basic attack combo of the fighter's style.
 function basicAttack(m, f) {
+  faceAim(f);
   const sty = f.style;
   const inp = f.input;
   const form = f.form;

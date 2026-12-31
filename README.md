@@ -29,6 +29,8 @@ A floppy ragdoll fighting game in the browser by TRI_BOI Games. Pirates with wil
 | Nerve (tap / hold) | Shift | Num0 or Right Shift |
 | Awaken | P | Enter |
 
+With a mouse, moves and attacks aim at the cursor (Player 1 only; turn it off in Settings with "Aim moves with the mouse").
+
 Esc pauses. Controllers: stick to move, A jump, X attack, Y B LB RB moves, RT ultimate, LT Nerve, Back awaken, Start pause.
 
 ## Running it

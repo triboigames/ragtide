@@ -21,7 +21,7 @@ export function newSave() {
     daily: { last: '', streak: 0 }, challenges: { day: '', list: [] },
     cosm: { owned: ['trail_none', 'aura_none', 'banner_red'], trail: 'trail_none', aura: 'aura_none', banner: 'banner_red' },
     equip: { fighter: 'kip', fruit: 'pogo' },
-    settings: { sound: true, music: true, shake: true, numbers: true, touch: 'auto', difficulty: 1 },
+    settings: { sound: true, music: true, shake: true, numbers: true, touch: 'auto', difficulty: 1, aim: true },
     savedAt: 0,
   };
 }
