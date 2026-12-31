@@ -106,6 +106,21 @@ for (const f of FRUITS) {
   }
 }
 
+// Aiming with the mouse: a shot flies towards the cursor, even behind you and up.
+{
+  const fid = FRUITS.find(f => f.moves[0].k === 'shot').id;
+  const m = new Match({ arena, seed: 7, training: true, infiniteEnergy: true, fighters: [
+    { def: FIGHTERS[0], fruit: fid, team: 0 }, { def: FIGHTERS[1], fruit: 'pogo', team: 1 }] });
+  const me = m.fighters[0];
+  for (let i = 0; i < 30; i++) m.step([]);
+  me.face = 1;
+  me.input = { aim: { x: me.x - 300, y: me.y - 400 } };
+  tryCast(m, me, 0);
+  const shot = m.ents.find(e => e.type === 'proj' && e.owner === me);
+  ok(me.face === -1, 'casting turns you towards the cursor');
+  ok(shot && shot.vx < 0 && shot.vy < 0, 'a shot flies up and back towards the cursor');
+}
+
 // ── Whole fights ───────────────────────────────────────────────────────
 // Plays one Match with computer players until it ends (or a limit).
 function play(opts, limit = 60 * 150, run = null) {
