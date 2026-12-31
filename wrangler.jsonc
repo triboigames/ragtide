@@ -1,0 +1,36 @@
+{
+  // Cloudflare reads this to publish the game. "name" must match the Worker.
+  // There's no build step: the files in public/ are the game, and
+  // src/worker.js is its small server, which answers /api/player and
+  // /api/save for the TRI_BOI accounts service.
+  "name": "ragtide",
+  "account_id": "37b5035562d2eecaf9be6c22d453fc67",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-01-01",
+  "observability": { "enabled": true },
+  // Static files. /api/* goes to the Worker first.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // The live game is only at the triboigames.com address: no workers.dev address for it.
+  "workers_dev": false,
+  // The game's web address. Cloudflare attaches it the first time it publishes.
+  "routes": [{ "pattern": "ragtide.triboigames.com", "custom_domain": true }],
+  // The accounts service (triboigames/accounts): who is playing, their name,
+  // and their saved game. A Preview binds to accounts-test instead (in
+  // "previews" below), the test copy on the dev database, so it never reaches
+  // the live accounts service.
+  "services": [{ "binding": "ACCOUNTS", "service": "accounts", "entrypoint": "AccountsApi" }],
+  // The dev branch (and every other branch that isn't main) gets its own
+  // Preview copy of the game, at <branch>-ragtide.triboigames.workers.dev,
+  // rebuilt on every push. The settings below are the Preview's; it doesn't
+  // inherit the ones above.
+  "preview_urls": true,
+  "previews": {
+    "services": [{ "binding": "ACCOUNTS", "service": "accounts-test", "entrypoint": "AccountsApi" }]
+  }
+
+  // No database and no secrets: the game is played on one device, and saves go to accounts.
+}

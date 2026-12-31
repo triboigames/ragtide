@@ -1,0 +1,11 @@
+{
+  "name": "ragtide",
+  "private": true,
+  "type": "module",
+  "description": "Ragtide Duel, a ragdoll fighting game by TRI_BOI Games. The game is the files in public/; there is no build step.",
+  "scripts": {
+    "start": "npx wrangler dev --port 8787",
+    "serve": "npx --yes serve public -p 5173",
+    "test": "node tests/run.js"
+  }
+}
