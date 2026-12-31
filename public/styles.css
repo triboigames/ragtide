@@ -227,3 +227,7 @@ body.fighting.touch #touch { display: block; position: fixed; inset: 0; pointer-
   .stick { width: 110px; height: 110px; left: 14px; bottom: 14px; }
   .tbtns { transform: scale(.85); transform-origin: right bottom; }
 }
+.rebind td { padding: 4px 8px; }
+.rebind kbd { margin-right: 4px; }
+.rebind .btn { padding: 4px 12px; font-size: 14px; }
+.nokey { color: #ff8a7a; font-weight: 700; }

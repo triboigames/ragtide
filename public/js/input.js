@@ -7,13 +7,13 @@ let onPause = null;
 // Player 1's keys when playing alone (both WASD and the arrows work).
 const SOLO = {
   left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
-  jump: ['Space', 'KeyW', 'ArrowUp'], atk: ['KeyJ'], a1: ['KeyK'], a2: ['KeyL'], a3: ['KeyU'], a4: ['KeyI'], ult: ['KeyO'],
+  jump: ['Space', 'KeyW', 'ArrowUp'], atk: ['KeyJ', 'Mouse0'], a1: ['KeyK'], a2: ['KeyL'], a3: ['KeyU'], a4: ['KeyI'], ult: ['KeyO'],
   nerve: ['ShiftLeft', 'ShiftRight'], awaken: ['KeyP'],
 };
 // Player 1's keys with two people on one keyboard.
 const P1 = {
   left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], jump: ['Space', 'KeyW'],
-  atk: ['KeyJ'], a1: ['KeyK'], a2: ['KeyL'], a3: ['KeyU'], a4: ['KeyI'], ult: ['KeyO'], nerve: ['ShiftLeft'], awaken: ['KeyP'],
+  atk: ['KeyJ', 'Mouse0'], a1: ['KeyK'], a2: ['KeyL'], a3: ['KeyU'], a4: ['KeyI'], ult: ['KeyO'], nerve: ['ShiftLeft'], awaken: ['KeyP'],
 };
 // Player 2's keys: the arrows and the number pad (or the keys by Enter).
 const P2 = {
@@ -22,11 +22,68 @@ const P2 = {
   ult: ['Numpad6', 'BracketRight'], nerve: ['Numpad0', 'ShiftRight'], awaken: ['NumpadEnter', 'Enter'],
 };
 
-// The key names shown on the ability bar for each player.
-export const KEY_LABELS = {
-  P1: ['K', 'L', 'U', 'I', 'O'],
-  P2: ['.', '/', ';', "'", ']'],
-};
+// The keys each layout starts with, and the keys in use now (changed on
+// the Settings screen with setKeys).
+const DEFAULTS = { solo: SOLO, P1, P2 };
+let maps = copyMaps(DEFAULTS);
+
+// The actions a player can give a key to, in the order Settings lists them.
+export const ACTIONS = [
+  ['left', 'Move left'], ['right', 'Move right'], ['up', 'Aim up'], ['down', 'Block / aim down'], ['jump', 'Jump'],
+  ['atk', 'Attack'], ['a1', 'Move 1'], ['a2', 'Move 2'], ['a3', 'Move 3'], ['a4', 'Move 4'], ['ult', 'Ultimate'],
+  ['nerve', 'Nerve'], ['awaken', 'Awaken'],
+];
+
+// A deep copy of a set of layouts.
+function copyMaps(src) {
+  const out = {};
+  for (const who in src) { out[who] = {}; for (const k in src[who]) out[who][k] = [...src[who][k]]; }
+  return out;
+}
+
+// Uses the player's own keys (from the save), on top of the defaults.
+// custom: {solo: {jump: ['Space'], ...}, P1: {...}, P2: {...}}; an empty
+// list means no key; anything missing or not a key name keeps its default.
+export function setKeys(custom) {
+  maps = copyMaps(DEFAULTS);
+  for (const who in maps) {
+    for (const [k] of ACTIONS) {
+      const list = custom?.[who]?.[k];
+      if (Array.isArray(list) && list.every(c => typeof c === 'string' && /^[A-Za-z0-9]{1,24}$/.test(c))) maps[who][k] = list.slice(0, 3);
+    }
+  }
+}
+
+// The keys in use now for one layout ('solo', 'P1' or 'P2').
+export function keysOf(who) { return maps[who]; }
+
+// The starting keys for one layout.
+export function defaultKeysOf(who) { return copyMaps(DEFAULTS)[who]; }
+
+// A short name for a key, for the screen (KeyJ is J, ArrowUp is ↑).
+export function keyName(code) {
+  const names = { Space: 'Space', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift',
+    ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'L-Alt', AltRight: 'R-Alt', Enter: 'Enter', NumpadEnter: 'Num Enter', Comma: ',', Period: '.',
+    Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', Tab: 'Tab', Backspace: 'Back' };
+  if (names[code]) return names[code];
+  if (code === 'Mouse0') return 'M1';
+  if (code === 'Mouse2') return 'M2';
+  if (code === 'Mouse1') return 'M3';
+  if (code.startsWith('Mouse')) return 'M' + (Number(code.slice(5)) + 1);
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return 'Num' + code.slice(6);
+  return code;
+}
+
+// The names shown on the ability bar (moves 1-4 and the ultimate) for a layout.
+export function keyLabels(who) {
+  return ['a1', 'a2', 'a3', 'a4', 'ult'].map(k => (maps[who][k][0] ? keyName(maps[who][k][0]) : '-'));
+}
+
+let capture = null;
+// Waits for the next key press and gives its name to done (Escape cancels with null).
+export function captureKey(done) { capture = done; }
 
 // Keys the browser shouldn't act on itself (scrolling) during a fight.
 const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote']);
@@ -36,21 +93,45 @@ const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight
 export function startInput(pause) {
   onPause = pause;
   addEventListener('keydown', e => {
+    if (capture) {
+      e.preventDefault();
+      const done = capture; capture = null;
+      done(e.code === 'Escape' ? null : e.code);
+      return;
+    }
     if (e.code === 'Escape') { onPause?.(); return; }
     held.add(e.code);
     if (fighting && BLOCK.has(e.code)) e.preventDefault();
   });
   addEventListener('keyup', e => held.delete(e.code));
+  // Mouse buttons count as keys too: Mouse0 is the left button (M1),
+  // Mouse2 the right (M2), Mouse1 the wheel (M3). Only real mice, not fingers.
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') return;
+    const code = 'Mouse' + e.button;
+    if (capture) {
+      // Clicking a button in the window (like Cancel) isn't a choice of key.
+      if (e.target.closest('button')) return;
+      e.preventDefault();
+      const done = capture; capture = null;
+      done(code);
+      return;
+    }
+    if (fighting) held.add(code);
+  });
+  addEventListener('pointerup', e => { if (e.pointerType === 'mouse') held.delete('Mouse' + e.button); });
+  // No right-click menu over the fight, so M2 can be used.
+  addEventListener('contextmenu', e => { if (fighting || capture) e.preventDefault(); });
   addEventListener('blur', () => held.clear());
 }
 
 let fighting = false;
 // Says whether a fight is on (so arrow keys and Space don't scroll the page).
-export function setFighting(on) { fighting = on; if (!on) touch.clear(); }
+export function setFighting(on) { fighting = on; if (!on) { touch.clear(); for (const c of [...held]) if (c.startsWith('Mouse')) held.delete(c); } }
 
 // The buttons held by one player right now. who: 'solo', 'P1' or 'P2'.
 export function readPlayer(who, padIndex) {
-  const map = who === 'P2' ? P2 : who === 'P1' ? P1 : SOLO;
+  const map = maps[who === 'P2' || who === 'P1' ? who : 'solo'];
   const out = {};
   for (const k in map) out[k] = map[k].some(c => held.has(c));
   const pad = readPad(padIndex);
