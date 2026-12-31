@@ -1,7 +1,7 @@
 // Starts the game and runs it: the save, who is playing, the screens, and
 // the fight loop (fixed 1/60 s steps, the computer's and players' buttons,
 // the practice dummy, rounds, waves and the rewards at the end).
-import { Match, DT } from './sim.js';
+import { Match, DT, PLAYER_HP, BOSS_HP } from './sim.js';
 import { Ragdoll } from './physics.js';
 import { think } from './ai.js';
 import { moveFor } from './moves.js';
@@ -91,12 +91,12 @@ function spec(fighterId, fruitId, who) {
   const s = app.save;
   const two = !!app.run?.cfg.p2 || app.setup?.mode === 'versus' || app.setup?.p2on;
   if (who === 'p1') {
-    return { def, fruit, human: true, tag: 'P1', mastery: masteryLevel(s.mastery[fruit]), nerve: nerveLevels(s), crown: s.crown, cosmetics: { trail: s.cosm.trail, aura: s.cosm.aura, banner: s.cosm.banner }, pad: 0, keys: two ? 'P1' : 'solo' };
+    return { def, fruit, human: true, tag: 'P1', hpMul: PLAYER_HP, mastery: masteryLevel(s.mastery[fruit]), nerve: nerveLevels(s), crown: s.crown, cosmetics: { trail: s.cosm.trail, aura: s.cosm.aura, banner: s.cosm.banner }, pad: 0, keys: two ? 'P1' : 'solo' };
   }
-  if (who === 'p2') return { def, fruit, human: true, tag: 'P2', mastery: 3, nerve: { keen: 3, steel: 3, crown: 3 }, cosmetics: { banner: 'banner_blue' }, pad: 1, keys: 'P2' };
+  if (who === 'p2') return { def, fruit, human: true, tag: 'P2', hpMul: PLAYER_HP, mastery: 3, nerve: { keen: 3, steel: 3, crown: 3 }, cosmetics: { banner: 'banner_blue' }, pad: 1, keys: 'P2' };
   if (who === 'dummy') return { def, fruit, cpu: null, mastery: 0 };
   const lv = Math.max(0, Math.min(3, who | 0));
-  return { def, fruit, cpu: lv, mastery: lv * 2 + 1, nerve: { keen: 1 + lv * 2, steel: 1 + lv * 2, crown: 1 + lv * 2 } };
+  return { def, fruit, cpu: lv, mastery: lv * 2, nerve: { keen: 1 + lv, steel: 1 + lv, crown: 1 + lv }, hpMul: def.boss ? BOSS_HP : 1 };
 }
 
 // ── The fight ──────────────────────────────────────────────────────────

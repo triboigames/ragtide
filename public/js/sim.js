@@ -25,6 +25,10 @@ const CROWN_CD = 12;
 const RAG_KB = 480;         // knockback above this sends a fighter flying as a ragdoll
 const RING_OUT = 0.1;       // part of health lost for falling off the arena
 export const ROUND_TIME = 99;
+// How much health people's fighters and bosses have, compared with normal.
+// Over 1 makes the game easier for people; under 1 makes bosses quicker to beat.
+export const PLAYER_HP = 1.2;
+export const BOSS_HP = 0.8;
 
 // The keys a fighter's controls can press.
 export const KEYS = ['left', 'right', 'up', 'down', 'jump', 'atk', 'a1', 'a2', 'a3', 'a4', 'ult', 'nerve', 'awaken'];
