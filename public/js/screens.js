@@ -436,7 +436,7 @@ function keysSection(app) {
   const list = keysOf(who);
   const save = () => { app.persist(); app.applySettings(); app.go('settings'); };
   const change = (k, label) => {
-    const close = modal('Press a key', `Press the key you want for ${label}. Press Esc to cancel.`, [{ text: 'Cancel', fn: () => captureKey(null) }]);
+    const close = modal('Press a key', `Press the key you want for ${label}, or click a mouse button inside this box (M1 is the left button, M2 the right). Press Esc to cancel.`, [{ text: 'Cancel', fn: () => captureKey(null) }]);
     captureKey(code => {
       close();
       if (!code) { app.go('settings'); return; }
@@ -459,7 +459,7 @@ function keysSection(app) {
   };
   return h('div',
     h('h3', 'Keys'),
-    h('p.hint', 'Tap Change, then press the key you want. Controllers and phone buttons stay the same.'),
+    h('p.hint', 'Tap Change, then press the key or mouse button you want. Left click (M1) attacks to start with. Controllers and phone buttons stay the same.'),
     h('div.seg.tabs', [['solo', 'One player'], ['P1', 'Two players: Player 1'], ['P2', 'Two players: Player 2']].map(([v, t]) => h('button' + (v === who ? '.on' : ''), { text: t, onclick: () => { app.keysTab = v; app.go('settings'); } }))),
     h('table.keys.rebind', ACTIONS.map(([k, label]) => h('tr', h('td', label), h('td', list[k].length ? list[k].map(c => h('kbd', keyName(c))) : h('span.nokey', 'No key')), h('td', btn('Change', () => change(k, label)))))),
     btn('Reset these keys', () => { if (st.keys) delete st.keys[who]; audio.ui('ok'); save(); }));
@@ -473,7 +473,7 @@ export function help(app) {
       h('h3', 'The idea'),
       h('p', 'Knock your rival\'s health to zero. Fighters are floppy ragdolls: big hits send them flying, tumbling and bouncing off walls. Falling off the arena costs health and puts you back on.'),
       h('h3', 'Keyboard (one player)'),
-      h('table.keys', k('A D or ← →', 'Move'), k('W, ↑ or Space', 'Jump (twice for a double jump)'), k('S or ↓', 'Block on the ground; hold with Jump to drop through thin platforms'), k('J', 'Attack (press again for a combo; hold up for an uppercut, down in the air to stomp)'),
+      h('table.keys', k('A D or ← →', 'Move'), k('W, ↑ or Space', 'Jump (twice for a double jump)'), k('S or ↓', 'Block on the ground; hold with Jump to drop through thin platforms'), k('J or left click (M1)', 'Attack (press again for a combo; hold up for an uppercut, down in the air to stomp)'),
         k('K L U I', 'Your Wildfruit\'s four moves'), k('O', 'Ultimate (needs lots of energy)'), k('Shift', 'Tap: Nerve on or off. Hold: Crown burst'), k('P', 'Awaken when the purple meter is full'), k('Esc', 'Pause')),
       h('p.hint', 'These are the starting keys. You can change any of them in Settings.'),
       h('h3', 'Two players on one keyboard'),

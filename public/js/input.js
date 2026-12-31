@@ -7,13 +7,13 @@ let onPause = null;
 // Player 1's keys when playing alone (both WASD and the arrows work).
 const SOLO = {
   left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
-  jump: ['Space', 'KeyW', 'ArrowUp'], atk: ['KeyJ'], a1: ['KeyK'], a2: ['KeyL'], a3: ['KeyU'], a4: ['KeyI'], ult: ['KeyO'],
+  jump: ['Space', 'KeyW', 'ArrowUp'], atk: ['KeyJ', 'Mouse0'], a1: ['KeyK'], a2: ['KeyL'], a3: ['KeyU'], a4: ['KeyI'], ult: ['KeyO'],
   nerve: ['ShiftLeft', 'ShiftRight'], awaken: ['KeyP'],
 };
 // Player 1's keys with two people on one keyboard.
 const P1 = {
   left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], jump: ['Space', 'KeyW'],
-  atk: ['KeyJ'], a1: ['KeyK'], a2: ['KeyL'], a3: ['KeyU'], a4: ['KeyI'], ult: ['KeyO'], nerve: ['ShiftLeft'], awaken: ['KeyP'],
+  atk: ['KeyJ', 'Mouse0'], a1: ['KeyK'], a2: ['KeyL'], a3: ['KeyU'], a4: ['KeyI'], ult: ['KeyO'], nerve: ['ShiftLeft'], awaken: ['KeyP'],
 };
 // Player 2's keys: the arrows and the number pad (or the keys by Enter).
 const P2 = {
@@ -66,6 +66,10 @@ export function keyName(code) {
     ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'L-Alt', AltRight: 'R-Alt', Enter: 'Enter', NumpadEnter: 'Num Enter', Comma: ',', Period: '.',
     Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', Tab: 'Tab', Backspace: 'Back' };
   if (names[code]) return names[code];
+  if (code === 'Mouse0') return 'M1';
+  if (code === 'Mouse2') return 'M2';
+  if (code === 'Mouse1') return 'M3';
+  if (code.startsWith('Mouse')) return 'M' + (Number(code.slice(5)) + 1);
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
   if (code.startsWith('Numpad')) return 'Num' + code.slice(6);
@@ -100,12 +104,30 @@ export function startInput(pause) {
     if (fighting && BLOCK.has(e.code)) e.preventDefault();
   });
   addEventListener('keyup', e => held.delete(e.code));
+  // Mouse buttons count as keys too: Mouse0 is the left button (M1),
+  // Mouse2 the right (M2), Mouse1 the wheel (M3). Only real mice, not fingers.
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') return;
+    const code = 'Mouse' + e.button;
+    if (capture) {
+      // Clicking a button in the window (like Cancel) isn't a choice of key.
+      if (e.target.closest('button')) return;
+      e.preventDefault();
+      const done = capture; capture = null;
+      done(code);
+      return;
+    }
+    if (fighting) held.add(code);
+  });
+  addEventListener('pointerup', e => { if (e.pointerType === 'mouse') held.delete('Mouse' + e.button); });
+  // No right-click menu over the fight, so M2 can be used.
+  addEventListener('contextmenu', e => { if (fighting || capture) e.preventDefault(); });
   addEventListener('blur', () => held.clear());
 }
 
 let fighting = false;
 // Says whether a fight is on (so arrow keys and Space don't scroll the page).
-export function setFighting(on) { fighting = on; if (!on) touch.clear(); }
+export function setFighting(on) { fighting = on; if (!on) { touch.clear(); for (const c of [...held]) if (c.startsWith('Mouse')) held.delete(c); } }
 
 // The buttons held by one player right now. who: 'solo', 'P1' or 'P2'.
 export function readPlayer(who, padIndex) {
