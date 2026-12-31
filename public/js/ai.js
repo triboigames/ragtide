@@ -10,10 +10,10 @@ export const AI_LEVELS = ['Easy', 'Normal', 'Hard', 'Expert'];
 // How each level plays: how quickly it reacts (seconds), how often it uses
 // moves (chance per decision), how well it dodges, and its aim.
 const LEVEL = [
-  { react: 0.42, cast: 0.25, dodge: 0.05, attack: 0.5, nerve: 0.1 },
-  { react: 0.26, cast: 0.45, dodge: 0.25, attack: 0.75, nerve: 0.4 },
-  { react: 0.15, cast: 0.65, dodge: 0.5, attack: 0.9, nerve: 0.7 },
-  { react: 0.08, cast: 0.85, dodge: 0.75, attack: 1, nerve: 0.9 },
+  { react: 0.6, cast: 0.15, dodge: 0.02, attack: 0.4, nerve: 0.05 },
+  { react: 0.38, cast: 0.3, dodge: 0.12, attack: 0.6, nerve: 0.25 },
+  { react: 0.22, cast: 0.5, dodge: 0.35, attack: 0.8, nerve: 0.5 },
+  { react: 0.12, cast: 0.7, dodge: 0.6, attack: 0.95, nerve: 0.8 },
 ];
 
 // Works out which keys computer fighter f holds this frame.
